@@ -10,6 +10,9 @@ export interface Env {
   FCM_SERVICE_ACCOUNT?: string;
 }
 
+/** Always the newest version, so invites can offer it to someone who doesn't have the app yet. */
+const DOWNLOAD = 'https://github.com/LwkMoon/LwkLove/releases/latest/download/LwkLove.apk';
+
 const ID = /^[A-Za-z0-9_-]{22,64}$/;
 
 export default {
@@ -17,6 +20,7 @@ export default {
     const url = new URL(req.url);
 
     if (url.pathname === '/j') return invitePage();
+    if (url.pathname === '/get') return Response.redirect(DOWNLOAD, 302);
     if (url.pathname === '/health') return new Response('ok');
 
     const m = /^\/v1\/room\/([^/]+)$/.exec(url.pathname);
