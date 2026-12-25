@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.lwkmoon.love.core.*
 import dev.lwkmoon.love.data.Demo
@@ -58,5 +60,14 @@ class ScreensTest {
     @Test fun homeLongNames() = home("17-home-long", evening, story(evening, "me" to me.copy(city = "Rawalpindi"), "demo" to Profile("Maximiliana", "San Francisco de Macoris", 19.3, -70.25, "America/Santo_Domingo")))
     @Test fun homeMet() = home("15-home-met", Instant.parse("2026-12-24T16:10:00Z").toEpochMilli(), story(evening, "me" to Meet(java.time.LocalDate.of(2026, 12, 24).toEpochDay())))
     @Test fun kissing() = shot("16-kissing") { KissScreen("Noor", here, true, flowOf(Thumb(300, 200, true)), {}, {}, {}) }
+    @Test fun thumbsMeet() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { CompositionLocalProvider(LocalStillPicture provides true) { Love { KissScreen("Noor", here, true, flowOf(Thumb(260, 180, true)), {}, {}, {}) } } }
+        rule.mainClock.advanceTimeBy(200)
+        rule.onRoot().performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onNodeWithText("There you are").assertExists()
+        rule.onRoot().captureRoboImage("${System.getProperty("user.home")}/.lwk-build/LwkLove/shots/18-thumbs-meet.png")
+    }
     @Test @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 1.3f) fun smallPhoneBigText() = home("13-small", evening, story(evening, "me" to me.copy(city = "Rawalpindi")))
 }
