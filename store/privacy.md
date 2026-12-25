@@ -27,4 +27,4 @@ Open Settings, then "Unpair". This deletes your room from the server and everyth
 LwkLove isn't made for children under 13.
 
 ## Contact
-See the developer contact on our Google Play page.
+Questions or requests: open an issue at https://github.com/LwkMoon/LwkLove/issues. Issues are public, so never paste your invite link there.
