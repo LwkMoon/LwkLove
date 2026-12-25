@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">LwkLove</string>
+    <string name="widget_about">The last thing you two shared</string>
+    <string name="widget_picture">Your last drawing or photo</string>
+</resources>
