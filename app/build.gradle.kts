@@ -46,7 +46,7 @@ android {
             buildConfigField("String", "SERVER", text("love.server.debug", "http://127.0.0.1:8787"))
         }
         release {
-            buildConfigField("String", "SERVER", text("love.server", "https://love.lwkmoon.dev"))
+            buildConfigField("String", "SERVER", text("love.server", "https://lwklove.lwk4662.workers.dev"))
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
