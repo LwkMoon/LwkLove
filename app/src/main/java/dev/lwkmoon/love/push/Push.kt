@@ -67,7 +67,7 @@ object Notify {
     // A channel keeps its first vibration forever, so changing the pattern needs a new channel id
     fun channels(c: Context) = c.getSystemService(NotificationManager::class.java).apply { deleteNotificationChannel("heart"); deleteNotificationChannel("heartbeat") }.createNotificationChannels(listOf(
         NotificationChannel(HEART, "Heartbeats", NotificationManager.IMPORTANCE_HIGH).apply { vibrationPattern = heartbeat; enableVibration(true) },
-        NotificationChannel(LOVE, "Drawings, photos and answers", NotificationManager.IMPORTANCE_DEFAULT),
+        NotificationChannel(LOVE, "Drawings, letters and answers", NotificationManager.IMPORTANCE_DEFAULT),
         NotificationChannel(QUIET, "While you sleep", NotificationManager.IMPORTANCE_LOW),
     ))
 
@@ -82,6 +82,8 @@ object Notify {
         is FourStart -> "$who started a game"
         is FourDrop -> "Your turn, $who made a move"
         is Watch -> "$who wants to watch something with you"
+        is Letter -> "A letter from $who: open when ${e.moment}"
+        is Opened -> "$who opened your letter"
         is Meet -> if (e.day != null) "$who set the day you meet" else null
         is Since -> if (e.day != null) "$who set the day you got together" else null
         else -> null
