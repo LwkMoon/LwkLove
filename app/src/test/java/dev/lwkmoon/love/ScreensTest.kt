@@ -3,7 +3,10 @@ package dev.lwkmoon.love
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -14,6 +17,8 @@ import dev.lwkmoon.love.net.Link
 import dev.lwkmoon.love.ui.*
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,6 +73,31 @@ class ScreensTest {
         rule.mainClock.advanceTimeBy(1500)
         rule.onNodeWithText("There you are").assertExists()
         rule.onRoot().captureRoboImage("${System.getProperty("user.home")}/.lwk-build/LwkLove/shots/18-thumbs-meet.png")
+    }
+    private fun letters(name: String, s: LoveState, moment: String = "", text: String = "", first: String = "", posted: (Event) -> Unit = {}) =
+        shot(name) { LettersScreen(s, mutableStateOf(moment), mutableStateOf(text), posted, {}, first) }
+    @Test fun lettersList() = letters("19-letters", story(evening, "demo" to Letter("we had a fight", "x")))
+    @Test fun letterWrite() = letters("20-letter-write", story(evening), "you can't sleep", "Count the days instead of sheep. There are fewer every night.", "write")
+    @Test fun letterOpened() = story(evening).let { s -> letters("21-letter-open", s.copy(letters = s.letters.map { it.copy(openedAt = evening) }), first = s.sealed.single().id) }
+    @Test fun letterOldPartner() { val s = story(evening)
+        letters("22-letter-old", s.copy(partner = s.partner!!.copy(v = 0), letters = emptyList())); rule.onNodeWithText("Write a letter").assertIsNotEnabled() }
+    @Test fun letterOpensOnlyWhenHeld() {
+        val s = story(evening); val sent = mutableListOf<Event>(); rule.mainClock.autoAdvance = false
+        rule.setContent { CompositionLocalProvider(LocalStillPicture provides true) { Love { LettersScreen(s, mutableStateOf(""), mutableStateOf(""), { sent += it }, {}, s.sealed.single().id) } } }
+        rule.mainClock.advanceTimeBy(200)
+        val seal = rule.onNodeWithContentDescription("Hold to open the letter")
+        seal.performTouchInput { down(center) }; rule.mainClock.advanceTimeBy(700); seal.performTouchInput { up() }; rule.mainClock.advanceTimeBy(1000)
+        assertTrue("a short press opens nothing", sent.isEmpty())
+        seal.performTouchInput { down(center) }; rule.mainClock.advanceTimeBy(1000)
+        rule.onRoot().captureRoboImage("${System.getProperty("user.home")}/.lwk-build/LwkLove/shots/23-letter-seal.png")
+        rule.mainClock.advanceTimeBy(900); seal.performTouchInput { up() }
+        assertEquals(listOf<Event>(Opened(s.sealed.single().id)), sent)
+    }
+    @Test fun letterForAMood() {
+        fun at(vararg e: Pair<String, Event>) = nudge(story(evening, *e), null, evening + 1000)!!.to
+        assertEquals(Screen.Letters, at("me" to Mood("miss"))); assertEquals(Screen.Today, at("me" to Mood("happy"))); assertEquals(Screen.Today, at())
+        assertEquals("a new one is worth a mention", Screen.Letters, at("demo" to Letter("it rains", "x")))
+        assertEquals("it rains", moment(" Open when it rains. ")); assertEquals("you open the door", moment("you open the door"))
     }
     @Test @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 1.3f) fun smallPhoneBigText() = home("13-small", evening, story(evening, "me" to me.copy(city = "Rawalpindi")))
 }
