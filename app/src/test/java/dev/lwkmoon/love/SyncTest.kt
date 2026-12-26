@@ -31,6 +31,8 @@ class SyncTest {
     private val server = "http://127.0.0.1:8787"
 
     @Before fun serverIsUp() = assumeTrue("server is not running", runCatching { Socket("127.0.0.1", 8787).close() }.isSuccess)
+    /** A server that just started can take a while over its first answer. */
+    @Before fun serverIsWarm() { repeat(20) { if (runCatching { java.net.URL("$server/health").openConnection().apply { connectTimeout = 3000; readTimeout = 3000 }.getInputStream().close() }.isSuccess) return; Thread.sleep(500) } }
     @After fun stop() { scope.cancel(); http.dispatcher.cancelAll() }
 
     private fun phone(creator: Boolean, store: Store = MemoryStore(), id: Pairing = Pairing(secret, randomBytes(16).b64(), randomBytes(16).b64(), creator)) =
@@ -77,8 +79,6 @@ class SyncTest {
         assertTrue(again.syncOnce()); assertEquals(35, again.state.value.stars)
     }
 
-    @Test fun `leaving reaches the partner, and a third phone is refused`() = run {
-        val a = phone(true); val b = phone(false); val c = phone(false)
     @Test fun `a letter arrives sealed, and opening it is seen on both phones`() = run {
         val a = phone(true); val b = phone(false)
         a.start(); a.link.wait("a on") { it.on }; b.start(); a.link.wait("b here") { it.here }
@@ -106,6 +106,8 @@ class SyncTest {
         assertTrue(b.state.wait("version") { it.partner?.readsLetters == true }.partner!!.name == "A")
     }
 
+    @Test fun `leaving reaches the partner, and a third phone is refused`() = run {
+        val a = phone(true); val b = phone(false); val c = phone(false)
         a.room.start(); a.link.wait("a on") { it.on }; b.room.start(); a.link.wait("b here") { it.here }
         c.room.start(); assertEquals(Ended.Full, c.link.wait("c refused") { it.ended != null }.ended)
         b.leave(); assertEquals(Ended.Closed, a.link.wait("a told") { it.ended != null }.ended)
