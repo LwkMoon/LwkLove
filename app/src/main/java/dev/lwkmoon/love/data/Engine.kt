@@ -6,6 +6,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.*
 import okhttp3.OkHttpClient
 
 interface Store {
@@ -15,6 +16,8 @@ interface Store {
     /** Unsent records with their full contents, oldest first. */
     fun unsent(): List<Record>
     fun forget(ids: Collection<String>)
+    /** Holds on to a message from a newer version, so it shows up once this app is updated. */
+    fun keep(id: String, at: Long, text: String)
 }
 
 data class Pairing(val secret: ByteArray, val member: String, val memberKey: String, val creator: Boolean)
@@ -62,8 +65,13 @@ class Engine(
             }
         }
         override suspend fun onMessage(id: String, sealed: String) {
-            val r = keys.open(sealed, id)?.let { runCatching { json.decodeFromString<Record>(it.decodeToString()) }.getOrNull() }
-            // Unreadable or forged records are confirmed and dropped, or they would come back forever.
+            val text = keys.open(sealed, id)?.decodeToString()
+            val r = text?.let { runCatching { json.decodeFromString<Record>(it) }.getOrNull() }
+            if (text != null && r == null) runCatching {
+                val o = json.parseToJsonElement(text).jsonObject
+                if (o["id"]!!.jsonPrimitive.content == id) store.keep(id, o["at"]!!.jsonPrimitive.long, text)
+            }
+            // Forged records are confirmed and dropped, or they would come back forever.
             if (r != null && r.id == id && r.from != me && id !in records) { add(r, true); _news.emit(records.getValue(id)) }
             waiting.update { it?.let { n -> maxOf(0, n - 1) } }
         }

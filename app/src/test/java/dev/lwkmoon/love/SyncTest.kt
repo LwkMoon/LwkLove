@@ -19,6 +19,8 @@ class MemoryStore : Store {
     @Synchronized override fun sent(id: String) { unsent -= id }
     @Synchronized override fun unsent() = unsent.map(all::getValue)
     @Synchronized override fun forget(ids: Collection<String>) { ids.forEach(all::remove) }
+    val kept = LinkedHashMap<String, String>()
+    @Synchronized override fun keep(id: String, at: Long, text: String) { kept[id] = text }
 }
 
 /** Two real clients against the real server. Start it first with `npm run dev` in server/. */

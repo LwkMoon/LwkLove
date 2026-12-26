@@ -97,4 +97,5 @@ private class DemoStore(private val story: List<Record>) : Store {
     override fun sent(id: String) = Unit
     override fun unsent() = emptyList<Record>()
     override fun forget(ids: Collection<String>) = Unit
+    override fun keep(id: String, at: Long, text: String) = Unit
 }

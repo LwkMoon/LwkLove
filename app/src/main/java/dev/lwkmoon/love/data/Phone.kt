@@ -48,6 +48,13 @@ class PhoneStore(private val context: Context) : SQLiteOpenHelper(context, "love
         }, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
+    // load() skips what it can't read, so a kept message appears by itself after an update
+    @Synchronized override fun keep(id: String, at: Long, text: String) {
+        writableDatabase.insertWithOnConflict("rec", null, ContentValues().apply {
+            put("id", id); put("at", at); put("json", text); put("sent", 1)
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
     @Synchronized override fun sent(id: String) {
         writableDatabase.execSQL("UPDATE rec SET sent = 1 WHERE id = ?", arrayOf(id))
     }
