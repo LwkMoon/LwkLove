@@ -94,10 +94,10 @@ fun Modifier.card(round: Dp = 24.dp, fill: Color = Hue.card, edge: Color = Hue.l
     Box(modifier.press(text, onClick = onClick).heightIn(min = 48.dp).card(24.dp, if (on) Hue.gold else Hue.card, if (on) Hue.gold else Hue.line)
         .padding(horizontal = 18.dp, vertical = 12.dp), Alignment.Center) { Words(text, Type.button.copy(fontSize = 15.sp), color = if (on) Hue.onGold else Hue.cream, align = TextAlign.Center) }
 
-@Composable fun Field(value: String, hint: String, modifier: Modifier = Modifier, max: Int = 200, single: Boolean = true, caps: KeyboardCapitalization = KeyboardCapitalization.Sentences, onChange: (String) -> Unit) =
+@Composable fun Field(value: String, hint: String, modifier: Modifier = Modifier, max: Int = 200, single: Boolean = true, tall: Dp = 56.dp, caps: KeyboardCapitalization = KeyboardCapitalization.Sentences, onChange: (String) -> Unit) =
     BasicTextField(value, { onChange(it.take(max)) }, modifier.fillMaxWidth().semantics { contentDescription = hint }, singleLine = single, textStyle = Type.body, cursorBrush = SolidColor(Hue.gold),
         keyboardOptions = KeyboardOptions(capitalization = caps)) { inner ->
-        Box(Modifier.card(20.dp).heightIn(min = 56.dp).padding(18.dp, 16.dp), Alignment.CenterStart) {
+        Box(Modifier.card(20.dp).heightIn(min = tall).padding(18.dp, 16.dp), if (tall > 56.dp) Alignment.TopStart else Alignment.CenterStart) {
             if (value.isEmpty()) Words(hint, color = Hue.soft)
             inner()
         }

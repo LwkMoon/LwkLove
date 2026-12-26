@@ -42,7 +42,7 @@ import kotlin.math.*
 import java.time.*
 import java.time.format.DateTimeFormatter
 
-enum class Screen { Home, Kiss, Draw, Today, Play, Four, ThisThat, Watch, Settings }
+enum class Screen { Home, Kiss, Draw, Today, Play, Four, ThisThat, Watch, Settings, Letters }
 
 fun today(now: Long): Long = Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
 
@@ -70,7 +70,7 @@ fun nudge(s: LoveState, where: Screen?, now: Long): Nudge? {
 /** How far apart the two lights sit, from 1 down to 0 on the day you meet. */
 fun apart(days: Long?): Float = when { days == null -> 1f; days <= 0 -> 0f; else -> .16f + .84f * (days / 45f).coerceAtMost(1f).pow(.6f) }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable fun Home(s: LoveState, link: Link, where: Screen?, now: Long, taps: Flow<Unit>, photo: (String) -> String, demo: Boolean, go: (Screen) -> Unit, post: (Event) -> Unit) {
     val c = LocalContext.current; val density = LocalDensity.current; val scope = rememberCoroutineScope()
     val me = s.me ?: return; val they = s.partner ?: return
@@ -162,9 +162,11 @@ fun apart(days: Long?): Float = when { days == null -> 1f; days <= 0 -> 0f; else
                     Words(n?.text ?: if (s.meAsleep) "You said goodnight" else "How are you right now?", modifier = Modifier.weight(1f).padding(start = if (b != null) 12.dp else 8.dp), lines = 2)
                     Words(n?.action ?: "Tell ${they.name}", Type.button, Modifier.padding(start = 12.dp), color = Hue.gold, lines = 1)
                 }
-                Row(Modifier.fillMaxWidth(), Arrangement.Center) {
-                    Box(Modifier.press("Mood") { feelings = true }.heightIn(min = 48.dp).padding(horizontal = 16.dp), Alignment.Center) { Words("My mood", Type.button.copy(fontSize = 15.sp), color = Hue.soft) }
-                    Box(Modifier.press("Sleep") { post(Night(!s.meAsleep)) }.heightIn(min = 48.dp).padding(horizontal = 16.dp), Alignment.Center) { Words(if (s.meAsleep) "Good morning" else "Say goodnight", Type.button.copy(fontSize = 15.sp), color = Hue.soft) }
+                FlowRow(Modifier.fillMaxWidth(), Arrangement.Center) {
+                    Box(Modifier.press("Mood") { feelings = true }.heightIn(min = 48.dp).padding(horizontal = 14.dp), Alignment.Center) { Words("My mood", Type.button.copy(fontSize = 15.sp), color = Hue.soft) }
+                    // Gold while a sealed one is waiting
+                    Box(Modifier.press("Letters") { go(Screen.Letters) }.heightIn(min = 48.dp).padding(horizontal = 14.dp), Alignment.Center) { Words("Letters", Type.button.copy(fontSize = 15.sp), color = if (s.sealed.isEmpty()) Hue.soft else Hue.gold) }
+                    Box(Modifier.press("Sleep") { post(Night(!s.meAsleep)) }.heightIn(min = 48.dp).padding(horizontal = 14.dp), Alignment.Center) { Words(if (s.meAsleep) "Good morning" else "Say goodnight", Type.button.copy(fontSize = 15.sp), color = Hue.soft) }
                 }
                 // Gold marks the place your partner is in right now
                 Row(Modifier.fillMaxWidth().card(26.dp).padding(horizontal = 4.dp, vertical = 6.dp)) {

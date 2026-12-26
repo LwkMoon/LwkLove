@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity() {
     if (s.partner == null) return Waiting(e) { app.scope.launch { app.unpair() } }
 
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }; var where by remember { mutableStateOf<Screen?>(null) }
+    // Kept up here, so a half written letter survives leaving the screen
+    val moment = rememberSaveable { mutableStateOf("") }; val words = rememberSaveable { mutableStateOf("") }
     var video by remember { mutableStateOf<String?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(5_000); now = System.currentTimeMillis() } }
@@ -93,7 +95,7 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(Unit) { var beating: Job? = null; e.news.collect { r ->
         // Ten heartbeats that arrive together feel like one
         if (r.e == Tap && beating?.isActive != true) beating = launch { Haptics.beat(c); delay(Haptics.BEAT); Haptics.beat(c); delay(700) }
-        val to = when (r.e) { Drew, is Photo -> Screen.Draw; is Answer -> Screen.Today; is FourStart, is FourDrop -> Screen.Four; is Watch -> Screen.Watch; is Picks -> Screen.ThisThat; else -> Screen.Home }
+        val to = when (r.e) { Drew, is Photo -> Screen.Draw; is Answer -> Screen.Today; is FourStart, is FourDrop -> Screen.Four; is Watch -> Screen.Watch; is Picks -> Screen.ThisThat; is Letter, is Opened -> Screen.Letters; else -> Screen.Home }
         val text = Notify.text(r.e, e.state.value.partner?.name ?: return@collect)
         if (text != null && screen != to) banner = text to to
     } }
@@ -113,6 +115,7 @@ class MainActivity : ComponentActivity() {
                 Screen.Four -> FourScreen(s, post, back)
                 Screen.ThisThat -> ThisThatScreen(s, post, back)
                 Screen.Watch -> WatchScreen(s, link, e.lead, e.live, video, e::say, post, back)
+                Screen.Letters -> LettersScreen(s, moment, words, post, back)
                 Screen.Settings -> SettingsScreen(s, app.cities, e.isDemo, post, { app.scope.launch { app.unpair() } }, back)
             }
         }
