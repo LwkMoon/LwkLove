@@ -2,7 +2,7 @@
 //   node test/partner.mjs new            starts a room and prints an invite for the phone
 //   node test/partner.mjs join <invite>  joins the room the phone made
 //   node test/partner.mjs                carries on with the last one
-// While it runs: curl localhost:8790/<tap|thumb|heart|goodnight|morning|mood|photo|answer|four|picks|watch|play|pause|offline|online|state|leave>
+// While it runs: curl localhost:8790/<tap|thumb|heart|goodnight|morning|mood|photo|answer|letter|open|profile|four|picks|watch|play|pause|offline|online|state|leave>
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -63,7 +63,13 @@ const heart = Array.from({ length: 61 }, (_, i) => i / 60 * 2 * Math.PI).flatMap
   [5000 + 150 * 16 * Math.sin(t) ** 3, 6200 - 150 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))].map(Math.round));
 const day = () => Math.floor(Date.now() / 86_400_000);
 
+let letter = null;
+const profile = () => post({ k: 'me', name: 'Noor', city: 'London', lat: 51.5, lng: -0.12, zone: 'Europe/London', v: 2 }, false);
+
 const actions = {
+  profile,
+  letter: q => post({ k: 'letter', moment: q.get('moment') ?? 'you miss me', text: 'Look up. It is the same moon.' }),
+  open: () => letter && post({ k: 'opened', letter }),
   tap: () => post({ k: 'tap' }),
   async thumb() { for (let i = 0; i < 60; i++) { live({ k: 'thumb', x: 0, y: 0, down: true }); await wait(100); } live({ k: 'thumb', x: 0, y: 0, down: false }); },
   async heart() {
@@ -90,7 +96,7 @@ const actions = {
 async function got(m) {
   if (m.t === 'hi') {
     seen.connected = true; seen.here = m.here; log('connected', m); me.create = false;
-    if (fresh && !me.told) { me.told = true; post({ k: 'me', name: 'Noor', city: 'London', lat: 51.5, lng: -0.12, zone: 'Europe/London' }, false); }
+    if (fresh && !me.told) { me.told = true; profile(); }
     unsent.forEach(p => raw(p));
   } else if (m.t === 'here') { seen.here = m.on; log('phone', m.on ? 'is here' : 'went away'); }
   else if (m.t === 'ok') unsent.delete(m.id);
@@ -106,6 +112,7 @@ async function got(m) {
     clock = Math.max(clock, r.at); seen.events[r.e.k] = (seen.events[r.e.k] ?? 0) + 1;
     log('<-', r.e.k, JSON.stringify(r.e).slice(0, 140), `${Date.now() - r.at} ms after it happened`);
     if (r.e.k === 'ink') { log('   stroke of', r.e.pts.length / 2, 'points, sent live in', lines, 'pieces'); lines = 0; }
+    if (r.e.k === 'letter') letter = r.id;
     if (r.e.k === 'four') four = { id: r.e.game, n: 0 };
     if (r.e.k === 'drop' && four?.id === r.e.game) { await wait(900); post({ k: 'drop', game: four.id, col: (r.e.col + 1) % 7 }); }
   } else log(JSON.stringify(m));
