@@ -55,6 +55,24 @@ class CoreTest {
         assertTrue(reduce(listOf(rec("a", 1, Unink("s")), rec("a", 2, Ink("s", 0, 1, listOf(0, 0)))), "a").canvas.isEmpty())
     }
 
+    @Test fun `a letter is opened only by the one it was written for, and only once`() {
+        val rs = listOf(rec("a", 10, Letter("you miss me", "hey you"), "L1"), rec("b", 20, Letter("we had a fight", "sorry"), "L2"),
+            rec("a", 21, Opened("L1")), rec("b", 5, Opened("L1")), rec("b", 40, Opened("L1")), rec("b", 41, Opened("nope")))
+        val a = reduce(rs, "a"); val b = reduce(rs, "b")
+        repeat(20) { assertEquals(a, reduce(rs.shuffled(Random(it)), "a")) }
+        assertEquals(listOf("L2", "L1"), a.letters.map { it.id })
+        assertEquals("the first opening counts, even from a slow clock", 5L, a.letters[1].openedAt)
+        assertEquals(listOf("L2"), a.sealed.map { it.id }); assertTrue("nothing left for b", b.sealed.isEmpty())
+        assertEquals(3, a.stars); assertEquals(a.stars, b.stars)
+        assertNull("the writer can't open it", reduce(rs.take(3), "a").letters.last().openedAt)
+    }
+
+    @Test fun `an app that never said its version gets no letters`() {
+        val old = json.decodeFromString<Event>("""{"k":"me","name":"N","city":"London","lat":51.5,"lng":-0.12,"zone":"Europe/London"}""") as Profile
+        assertFalse(old.readsLetters); assertTrue(old.copy(v = Profile.NOW).readsLetters)
+        assertTrue(json.encodeToString<Event>(old.copy(v = Profile.NOW)).contains("\"v\":2"))
+    }
+
     @Test fun `four in a row is found in every direction`() {
         fun play(vararg cols: Int) = cols.fold(Four("g", true)) { g, c -> assertTrue(g.legal(c, g.myTurn)); g.drop(c) }
         assertEquals("up", 1, play(0, 1, 0, 1, 0, 1, 0).winner)

@@ -79,6 +79,33 @@ class SyncTest {
 
     @Test fun `leaving reaches the partner, and a third phone is refused`() = run {
         val a = phone(true); val b = phone(false); val c = phone(false)
+    @Test fun `a letter arrives sealed, and opening it is seen on both phones`() = run {
+        val a = phone(true); val b = phone(false)
+        a.start(); a.link.wait("a on") { it.on }; b.start(); a.link.wait("b here") { it.here }
+        a.post(Letter("you miss me", "Look at the moon. I'm looking too."))
+        val got = b.state.wait("letter") { it.sealed.isNotEmpty() }.sealed.single()
+        assertEquals("you miss me", got.moment); assertFalse(got.mine)
+        b.post(Opened(got.id))
+        assertNotNull(a.state.wait("opened") { it.letters.single().openedAt != null }.letters.single().openedAt)
+        assertTrue(b.state.value.sealed.isEmpty())
+    }
+
+    @Test fun `something from a newer version is kept, not lost`() = run {
+        val store = MemoryStore(); val a = phone(true); val b = phone(false, store)
+        a.room.start(); a.link.wait("a on") { it.on }; b.room.start(); a.link.wait("b here") { it.here }
+        val text = """{"id":"future-record","from":"x","at":5,"e":{"k":"hologram","size":3}}"""
+        a.room.put("future-record", a.keys.seal(text.toByteArray(), "future-record"), false)
+        a.post(Tap); b.state.wait("the next message still arrives") { it.stars == 1 }
+        assertEquals(mapOf("future-record" to text), store.kept.toMap())
+    }
+
+    @Test fun `after an update the partner hears what this phone can do`() = run {
+        val a = phone(true); val b = phone(false)
+        a.post(Profile("A", "Karachi", 24.87, 66.99, "Asia/Karachi")); assertFalse(a.state.value.me!!.readsLetters)
+        a.start(); a.link.wait("a on") { it.on }; b.start()
+        assertTrue(b.state.wait("version") { it.partner?.readsLetters == true }.partner!!.name == "A")
+    }
+
         a.room.start(); a.link.wait("a on") { it.on }; b.room.start(); a.link.wait("b here") { it.here }
         c.room.start(); assertEquals(Ended.Full, c.link.wait("c refused") { it.ended != null }.ended)
         b.leave(); assertEquals(Ended.Closed, a.link.wait("a told") { it.ended != null }.ended)

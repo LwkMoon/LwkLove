@@ -14,6 +14,11 @@ object Content {
     val moods = listOf("happy" to "Happy", "miss" to "Missing you", "calm" to "Calm", "tired" to "Tired", "low" to "Low", "excited" to "Excited", "busy" to "Busy", "clingy" to "Clingy")
     fun mood(id: String) = moods.firstOrNull { it.first == id }?.second ?: "Here"
 
+    /** Ways to finish "Open when", each with the mood that brings the letter up. */
+    val moments = listOf("you miss me" to "miss", "you can't sleep" to null, "you had a bad day" to "low", "you're too tired" to "tired", "we had a fight" to null,
+        "you need a hug" to "clingy", "you have good news" to "happy", "you're on your way to me" to "excited")
+    fun momentFor(mood: String) = moments.firstOrNull { it.second == mood }?.first
+
     private val thisOrThat = """
         Long call|Lots of little texts
         Sunrise together|Sunset together

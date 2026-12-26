@@ -44,6 +44,9 @@ data class Ink(val stroke: String, val color: Int, val width: Int, val pts: List
 @Serializable @SerialName("drop") data class FourDrop(val game: String, val col: Int) : Event
 @Serializable @SerialName("picks") data class Picks(val round: Int, val picks: List<Int>) : Event
 @Serializable @SerialName("watch") data class Watch(val video: String) : Event
+/** Stays sealed until the partner opens it. [moment] finishes the sentence "Open when". */
+@Serializable @SerialName("letter") data class Letter(val moment: String, val text: String) : Event
+@Serializable @SerialName("opened") data class Opened(val letter: String) : Event
 
 /** Something happening right now, never stored. */
 @Serializable
@@ -60,6 +63,8 @@ data class Record(val id: String, val from: String, val at: Long, val e: Event)
 
 data class Stroke(val id: String, val mine: Boolean, val color: Int, val width: Int, val pts: List<Int>)
 data class Stamp<T>(val value: T, val at: Long, val mine: Boolean)
+
+data class Envelope(val id: String, val mine: Boolean, val moment: String, val text: String, val at: Long, val openedAt: Long?)
 
 data class LoveState(
     val me: Profile? = null,
@@ -82,9 +87,12 @@ data class LoveState(
     val theirPicks: Map<Int, List<Int>> = emptyMap(),
     val watch: Stamp<String>? = null,
     val lastTap: Stamp<Unit>? = null,
+    /** Newest first. */
+    val letters: List<Envelope> = emptyList(),
     /** One star in the sky for every shared moment. It only ever goes up. */
     val stars: Int = 0,
 ) {
+    val sealed: List<Envelope> get() = letters.filter { !it.mine && it.openedAt == null }
     val round: Int get() = generateSequence(1) { it + 1 }.first { it !in myPicks || it !in theirPicks }
 }
 
@@ -96,6 +104,7 @@ fun reduce(records: Collection<Record>, me: String): LoveState {
     var four: Four? = null
     var wins = 0 to 0
     val mine = HashMap<Long, String>(); val theirs = HashMap<Long, String>()
+    val letters = ArrayList<Envelope>(); val opened = HashMap<Pair<String, Boolean>, Long>()
     val myPicks = HashMap<Int, List<Int>>(); val theirPicks = HashMap<Int, List<Int>>()
 
     for (r in records.sortedWith(compareBy({ it.at }, { it.id }))) {
@@ -130,9 +139,14 @@ fun reduce(records: Collection<Record>, me: String): LoveState {
             }
             is Picks -> if ((if (my) myPicks else theirPicks).putIfAbsent(e.round, e.picks) == null) s = s.copy(stars = s.stars + 1)
             is Watch -> s = s.copy(watch = Stamp(e.video, r.at, my), stars = s.stars + 1)
+            is Letter -> letters += Envelope(r.id, my, e.moment, e.text, r.at, null)
+            is Opened -> opened.putIfAbsent(e.letter to my, r.at)
         }
     }
-    return s.copy(canvas = strokes.values.toList(), four = four, fourWins = wins,
+    // Matched up at the end, because a phone with a slow clock can open a letter "before" it was written.
+    // Only the one it was written for can open it.
+    val post = letters.asReversed().map { it.copy(openedAt = opened[it.id to !it.mine]) }
+    return s.copy(letters = post, stars = s.stars + post.size + post.count { it.openedAt != null }, canvas = strokes.values.toList(), four = four, fourWins = wins,
         myAnswers = mine, theirAnswers = theirs, myPicks = myPicks, theirPicks = theirPicks)
 }
 
