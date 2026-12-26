@@ -63,13 +63,13 @@ class LoveApp : Application() {
         val p = Pairing(secret, randomBytes(16).b64(), randomBytes(16).b64(), creator)
         vault.save(p)
         val e = Engine(p, store, http, BuildConfig.SERVER, scope)
-        e.post(me)
+        e.post(me.copy(v = Profile.NOW))
         use(e)
     }
 
     suspend fun lookAround(me: Profile) {
         val p = Pairing(Invite.new(), "me", "me", true)
-        val e = Engine(p, DemoStore(Demo.story("me", me, System.currentTimeMillis())), http, "", scope, demo = Demo())
+        val e = Engine(p, DemoStore(Demo.story("me", me.copy(v = Profile.NOW), System.currentTimeMillis())), http, "", scope, demo = Demo())
         use(e)
     }
 

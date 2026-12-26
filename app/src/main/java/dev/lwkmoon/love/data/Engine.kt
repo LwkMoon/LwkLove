@@ -87,7 +87,12 @@ class Engine(
     /** Exactly one of the two phones is the lead, so shared things are written down once. */
     val lead get() = isDemo || records.values.firstOrNull { it.from != me }?.let { me < it.from } ?: true
 
-    fun start() { if (demo == null) room.start() else demo.start(this, scope) }
+    fun start() {
+        if (demo != null) return demo.start(this, scope)
+        room.start()
+        // After an update, the other phone hears what this one can do now
+        state.value.me?.takeIf { it.v < Profile.NOW }?.let { scope.launch { post(it.copy(v = Profile.NOW)) } }
+    }
     fun stop() { if (demo == null) room.stop() }
 
     /** Lets the pretend partner do something. */

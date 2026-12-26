@@ -11,7 +11,15 @@ val json = Json { ignoreUnknownKeys = true; classDiscriminator = "k"; encodeDefa
 sealed interface Event
 
 @Serializable @SerialName("me")
-data class Profile(val name: String, val city: String, val lat: Double, val lng: Double, val zone: String) : Event
+data class Profile(
+    val name: String, val city: String, val lat: Double, val lng: Double, val zone: String,
+    /** What this phone's app understands. 0.1.0 never sent it and throws letters away, so nothing new may go there. */
+    val v: Int = 0,
+) : Event {
+    val readsLetters get() = v >= 2
+
+    companion object { const val NOW = 2 }
+}
 
 @Serializable @SerialName("tap") data object Tap : Event
 @Serializable @SerialName("kiss") data class Kiss(val seconds: Int) : Event

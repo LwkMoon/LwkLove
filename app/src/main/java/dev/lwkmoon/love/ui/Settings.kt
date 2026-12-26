@@ -50,7 +50,7 @@ private fun day(d: Long) = LocalDate.ofEpochDay(d).format(DateTimeFormatter.ofLo
     Field(mine, "Your name", max = 24, caps = KeyboardCapitalization.Words) { mine = it }
     Spacer(Modifier.height(10.dp))
     CityPicker(cities, city) { city = it }
-    val next = city?.let { Profile(mine.trim(), it.name, it.lat, it.lng, it.zone) }
+    val next = city?.let { me.copy(name = mine.trim(), city = it.name, lat = it.lat, lng = it.lng, zone = it.zone) }
     if (next != null && next.name.isNotEmpty() && next != me) { Spacer(Modifier.height(12.dp)); BigButton("Save") { post(next) } }
 
     if (!demo) {
