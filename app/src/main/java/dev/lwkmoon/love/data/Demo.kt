@@ -34,6 +34,7 @@ class Demo {
             is Picks -> later(1800) { engine.fromDemo(Picks(e.round, e.picks.mapIndexed { i, p -> if (i == 2) 1 - p else p })) }
             Drew -> later(1500) { heart() }
             Tap -> later(2200) { engine.fromDemo(Tap) }
+            is Letter -> later(6000) { engine.state.value.letters.firstOrNull { it.mine && it.openedAt == null }?.let { engine.fromDemo(Opened(it.id)) } }
             is Night -> later(1500) { engine.fromDemo(Night(e.asleep)) }
             else -> Unit
         }
@@ -66,13 +67,15 @@ class Demo {
             var i = 0
             val day = LocalDate.now(ZoneOffset.UTC).toEpochDay()
             fun r(from: String, minutesAgo: Int, e: Event) = Record("demo-${i++}", from, now - minutesAgo * 60_000L, e)
-            val london = Profile("Noor", "London", 51.5, -0.12, "Europe/London")
+            val london = Profile("Noor", "London", 51.5, -0.12, "Europe/London", Profile.NOW)
             return listOf(r(me, 9000, mine),
                 r("demo", 8999, if (mine.city == "London") london.copy(city = "Karachi", lat = 24.87, lng = 66.99, zone = "Asia/Karachi") else london),
                 r(me, 8000, Meet(day + 23)), r(me, 8100, Since(day - 247))) +
                 List(64) { r(if (it % 2 == 0) me else "demo", 7000 - it * 90, Tap) } +
                 r("demo", 400, Ink("demo-heart", 0, 170, heartPoints(5000, 6000, 170))) +
                 r("demo", 399, Ink("demo-line", 1, 90, (0..40).flatMap { listOf(1800 + it * 160, 10600 + (300 * sin(it / 4.0)).toInt()) })) +
+                r("demo", 4300, Letter("you miss me", "Close your eyes for a second. I'm on the sofa, you're stealing the blanket, and the tea is too hot to drink.\n\nThat's where we're going. Every day you count is one less between here and there.")) +
+                r(me, 6000, Letter("you had a bad day", "It's allowed to be a bad day. You're still my favorite person in it.")) +
                 r("demo", 55, Mood("miss", "saw a dog that walks like you"))
         }
     }
