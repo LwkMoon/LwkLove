@@ -58,9 +58,11 @@ fun nudge(s: LoveState, where: Screen?, now: Long): Nudge? {
         where == Screen.Kiss -> Nudge("$p is waiting for a thumb kiss", "Kiss", Screen.Kiss)
         where == Screen.Draw -> Nudge("$p is drawing right now", "Join", Screen.Draw)
         where == Screen.Watch -> Nudge("$p is watching something", "Join", Screen.Watch)
+        s.myMood != null && now - s.myMood.at < 6 * 3_600_000 && s.sealed.any { it.moment == Content.momentFor(s.myMood.value.mood) } -> Nudge("$p left you a letter for this", "Open", Screen.Letters)
         day in s.theirAnswers && day !in s.myAnswers -> Nudge("$p answered today's question", "Answer", Screen.Today)
         s.four?.myTurn == true && s.four.moves > 0 -> Nudge("Your turn in Four Moons", "Play", Screen.Four)
         s.round in s.theirPicks && s.round !in s.myPicks -> Nudge("$p picked. Your turn", "Pick", Screen.ThisThat)
+        s.sealed.any { now - it.at < 12 * 3_600_000 } -> Nudge("$p sealed a letter for you", "See", Screen.Letters)
         day in s.theirAnswers && day in s.myAnswers -> null
         day !in s.myAnswers -> Nudge("Today's question is here", "Open", Screen.Today)
         else -> null
